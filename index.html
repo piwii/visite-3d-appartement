@@ -126,20 +126,36 @@ function planter(x1,y1,x2,y2,L=0){box(L,x1,y1,x2,y2,0,.42,white,true);for(let i=
 rail(249,219,604,222);rail(249,222,252,254);rail(601,222,604,254);rail(415,660,727,663);rail(724,603,727,660);rail(415,602,418,660);rail(236,599,415,602);rail(236,573,239,599);
 planter(280,648,320,658);planter(440,648,480,658);planter(540,648,580,658);planter(640,648,680,658);planter(270,588,310,598);planter(350,588,390,598);planter(300,224,340,232);
 
-// escalier
-for(let i=0;i<10;i++)box(0,588+i*5.2,309,593.2+i*5.2,341,0,(i+1)*.26,stone,true);
-for(let i=0;i<10;i++)box(0,588+i*5.2,340,589+i*5.2,341,(i+1)*.26,(i+1)*.26+.85,mat(0x222222));
+// escalier à quart tournant, comme sur le plan (visible des deux niveaux)
+const stairs=new THREE.Group(); scene.add(stairs);
+const RISE=UP/14, edge=mat(0x222222);
+function step(pts,i){const h=(i+1)*RISE,sh=new THREE.Shape(pts.map(p=>new THREE.Vector2(X(p[0]),Z(p[1]))));
+ const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false}),[stone,mat(0xd9d4c8,{side:THREE.DoubleSide})]);m.rotation.x=Math.PI/2;m.position.y=h;stairs.add(m);
+ const a=pts[0],b=pts[1],n=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(b[0]-a[0],b[1]-a[1])/S,.025,.04),edge);
+ n.position.set(X((a[0]+b[0])/2),h,Z((a[1]+b[1])/2));n.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);stairs.add(n)}
+// 3 marches vers le nord
+for(let i=0;i<3;i++){const y=357-i*16/3;step([[562,y],[592,y],[592,y-16/3],[562,y-16/3]],i)}
+// 4 marches rayonnantes dans l'angle
+const corner=Math.atan(32/30), rim=t=>{const d=Math.min(30/Math.cos(t),32/Math.sin(t));return [592-d*Math.cos(t),341-d*Math.sin(t)]};
+for(let k=0;k<4;k++){const t0=k*Math.PI/8,t1=(k+1)*Math.PI/8,pts=[[592,341],rim(t0)];if(t0<corner&&t1>corner)pts.push([562,309]);pts.push(rim(t1));step(pts,3+k)}
+// 6 marches droites vers l'est
+for(let i=0;i<6;i++){const x=592+i*5;step([[x,341],[x,309],[x+5,309],[x+5,341]],7+i)}
+const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,UP+1,16),edge);post.position.set(X(592),(UP+1)/2,Z(341));stairs.add(post);
+stairs.add(floor(0,R(562,306,642,359),stone,.002));
+solids[0].push([X(562),Z(309),X(640),Z(341)],[X(562),Z(341),X(592),Z(357)]);
+// bandeau de plancher autour de la trémie
+[[562,306,642,310],[561,306,564,359],[640,306,643,343],[592,340,642,343],[562,356,592,359]].forEach(q=>box(0,...q,H,UP,mat(0xf2eee6)));
 
 // plafond 5e (trémie ouverte sur l'escalier)
 const ceilM=mat(0xffffff,{side:THREE.DoubleSide,emissive:0x333333});
-const ceil=[floor(0,[[236,254],[604,254],[604,306],[564,306],[564,341],[642,341],[642,492],[722,492],[722,603],[446,603],[446,573],[236,573]],ceilM,H)];
+const ceil=[floor(0,[[236,254],[604,254],[604,306],[564,306],[564,357],[592,357],[592,341],[642,341],[642,492],[722,492],[722,603],[446,603],[446,573],[236,573]],ceilM,H)];
 
 // 6e étage
 const roof=[[316,309],[564,309],[564,359],[487,359],[487,478],[640,478],[640,536],[316,536]];
-floor(1,roof,slabs);floor(1,[[487,359],[564,359],[564,353],[642,353],[642,478],[487,478]],terraF,.004);
-rooms[1]=[{name:'Pièce haute',area:'≈ 23 m² (volume supposé)',pts:R(487,356,640,478),at:[570,400,75]},{name:'Eau-WC',area:'≈ 3 m²',pts:R(592,422,640,478),at:[612,440,180]},{name:'Toit-terrasse',area:'≈ 60 m²',pts:roof,at:[400,500,-40]}];
+floor(1,roof,slabs);floor(1,[[487,359],[608,359],[608,353],[642,353],[642,478],[487,478]],terraF,.004);
+rooms[1]=[{name:'Pièce haute',area:'≈ 23 m² (volume supposé)',pts:[[592,341],[622,341],[622,309],[640,309],[640,478],[487,478],[487,356],[592,356]],at:[570,400,75]},{name:'Eau-WC',area:'≈ 3 m²',pts:R(592,422,640,478),at:[612,440,180]},{name:'Toit-terrasse',area:'≈ 60 m²',pts:roof,at:[400,500,-40]}];
 const br=(x1,y1,x2,y2,h0=0,h1=2.5,s=true)=>box(1,x1,y1,x2,y2,h0,h1,brick,s);
-br(484,353,564,359);br(640,309,645,481);br(596,353,640,359);
+br(484,353,564,359);br(640,309,645,481);br(564,353,608,359);br(638,353,640,359);br(608,353,638,359,2.25,2.5,false);
 br(484,359,490,385);br(484,441,490,481);br(484,385,490,441,2.25,2.5,false);br(490,475,510,481);br(570,475,640,481);br(510,475,570,481,2.25,2.5,false);
 bay(484,385,490,441,1);bay(510,475,570,481,1);
 W(592,422,596,434,1);W(592,454,596,478,1);lintel(592,434,596,454,2.1,1);W(596,422,640,426,1);
@@ -148,11 +164,17 @@ F(520,361,560,372,0,.8,wood,1);
 ceil.push(floor(1,[[484,359],[645,359],[645,481],[484,481]],mat(0xdfeaea,{side:THREE.DoubleSide,emissive:0x333333}),2.4));
 ceil.push(box(1,478,353,648,487,2.5,2.68,mat(0x3a4044)));
 [[468,366],[468,392],[468,428],[468,456]].forEach(p=>{br(p[0]-4,p[1]-4,p[0]+10,p[1]+10,0,3.1);br(p[0]-6,p[1]-6,p[0]+12,p[1]+12,3.1,3.22,false)});
-rail(316,536,640,539,1);rail(316,309,319,536,1);rail(319,309,564,312,1);rail(564,309,643,311,1);rail(637,481,640,536,1);
+rail(316,536,640,539,1);rail(316,309,319,536,1);rail(319,309,564,312,1);rail(637,481,640,536,1);
 [[322,315],[322,369],[322,423],[322,477]].forEach(p=>planter(p[0],p[1],p[0]+14,p[1]+48,1));
 F(360,400,392,455,.7,.75,0x9aa88a,1,false);F(374,425,378,429,0,.7,0x555555,1);F(400,515,460,528,0,.45,white,1);F(400,526,460,529,.45,.9,white,1,false);
-// garde-corps de trémie
-rail(562,356,564,358,1);
+const shaft=[];
+// édicule d'escalier : arrivée et palier, accès par la pièce haute
+floor(1,[[622,309],[642,309],[642,359],[592,359],[592,341],[622,341]],terraF,.006);
+br(560,303,645,309);br(560,309,564,359);
+rail(592,340,622,343,1);rail(589,341,592,353,1);
+ceil.push(box(1,556,300,648,359,2.5,2.68,mat(0x3a4044)));
+[[564,303,642,306],[564,356,592,359],[642,306,645,356]].forEach(q=>shaft.push(box(1,...q,-UP,0,wall)));
+[[564,309,640,310],[564,310,565,353],[639,310,640,353]].forEach(q=>shaft.push(box(1,...q,-UP,2.5,wall)));
 
 // environnement
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),mat(0x9a9c8c));ground.rotation.x=-Math.PI/2;ground.position.y=-16;scene.add(ground);
@@ -165,7 +187,7 @@ function inside(pts,x,y){let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i
 function blocked(x,z){const r=.17;for(const s of solids[L]){const dx=x-Math.max(s[0],Math.min(x,s[2])),dz=z-Math.max(s[1],Math.min(z,s[3]));if(dx*dx+dz*dz<r*r)return true}return false}
 function go(level,a){L=level;climb=null;px=X(a[0]);pz=Z(a[1]);yaw=a[2]*Math.PI/180;pitch=-.04;setOverview(false)}
 // points de l'escalier : [x, z, hauteur]
-const path=[[X(576),Z(372),0],[X(576),Z(325),0],[X(590),Z(325),.3],[X(637),Z(325),UP],[X(628),Z(375),UP],[X(590),Z(392),UP]];
+const path=[[X(577),Z(362),0],[X(577),Z(341),3*RISE],[X(580),Z(328),5*RISE],[X(592),Z(325),7*RISE],[X(622),Z(325),13*RISE],[X(630),Z(325),UP],[X(630),Z(347),UP],[X(623),Z(370),UP]];
 function startClimb(down){const p=down?path.slice().reverse():path.slice();p.unshift([px,pz,L*UP]);climb={p,i:0,t:0,down}}
 function setOverview(v){overview=v;document.getElementById('ov').setAttribute('aria-pressed',v)}
 const bar=document.getElementById('bar');
@@ -196,12 +218,12 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;let y=L*UP;
   const v=2.3*dt,dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*v,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*v;
   if(!blocked(px+dx,pz))px+=dx;if(!blocked(px,pz+dz))pz+=dz;
   const mxp=px*S+448,myp=pz*S+430;
-  const onStair=L==0?(mxp>564&&mxp<588&&myp>310&&myp<348):(mxp>564&&mxp<598&&myp>336&&myp<360);
+  const onStair=L==0?(mxp>564&&mxp<590&&myp>357&&myp<368):(mxp>606&&mxp<621&&myp>309&&myp<341);
   if(onStair&&armed){startClimb(L==1);armed=false}else if(!onStair)armed=true}
- lv[0].visible=true;lv[1].visible=L==1||!!climb;
+ lv[0].visible=true;lv[1].visible=true;
  if(climb){lv[0].visible=lv[1].visible=true}else if(L==1&&!overview){lv[0].visible=false}
  if(overview){lv[1].visible=L==1;lv[0].visible=L==0}
- ceil.forEach(c=>c.visible=!overview&&!climb);
+ ceil.forEach(c=>c.visible=!overview&&!climb);shaft.forEach(c=>c.visible=L==1&&!climb);
  if(overview){const cy=L*UP;cam.position.set(Math.sin(orbit)*12,cy+15,Math.cos(orbit)*12);cam.lookAt(0,cy,0)}else{cam.position.set(px,y+1.6,pz);cam.rotation.set(pitch,yaw,0)}
  const r=[...rooms[L]].reverse().find(r=>inside(r.pts,px*S+448,pz*S+430));
  const label=climb?'Escalier|':r?r.name+'|'+(L?'6e':'5e')+' étage · '+r.area:shown;
